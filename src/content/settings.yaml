@@ -1,14 +1,10 @@
-{
-  "whatsapp": "",
-  "email": "",
-  "deliveryAreas": [
-    {
-      "name": "Lusaka"
-    },
-    {
-      "name": "Elsewhere in Zambia"
-    }
-  ],
-  "announcement": "",
-  "promos": ["Beauty", "Hair", "Fashion accessories", "Lifestyle", "Order on WhatsApp"]
-}
+whatsapp: '260967680751'
+deliveryAreas:
+  - name: Lusaka
+  - name: Elsewhere in Zambia
+promos:
+  - Beauty
+  - Hair
+  - Fashion accessories
+  - Lifestyle
+  - Order on WhatsApp
