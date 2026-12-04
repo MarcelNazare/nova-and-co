@@ -1,19 +1,47 @@
+
 import { defineConfig } from 'astro/config';
 import react from '@astrojs/react';
 import keystatic from '@keystatic/astro';
-import netlify from '@astrojs/netlify';
+import vercel from '@astrojs/vercel';
 import { loadEnv } from 'vite';
+
 import shrinkPhotos from './shrink-photos.mjs';
 
-const env = loadEnv(process.env.NODE_ENV ?? 'production', process.cwd(), '');
-const isDev = process.argv.includes('dev');
-const onlineAdmin = Boolean(env.PUBLIC_KEYSTATIC_GITHUB_REPO);
+// Load environment variables
+const env = loadEnv(
+  process.env.NODE_ENV ?? 'production',
+  process.cwd(),
+  ''
+);
 
-// The admin (/keystatic) runs on your computer with `npm run dev`.
-// It is only published to the live site once GitHub mode is configured,
-// so a live deployment can never expose an unprotected editor.
+// Detect development environment
+const isDev = process.argv.includes('dev');
+
+// Check whether GitHub storage is configured
+const githubRepo = env.PUBLIC_KEYSTATIC_GITHUB_REPO;
+const onlineAdmin = Boolean(githubRepo);
+
+// Astro configuration
 export default defineConfig({
-  devToolbar: { enabled: false },
-  integrations: [react(), shrinkPhotos(), ...(isDev || onlineAdmin ? [keystatic()] : [])],
-  adapter: !isDev && onlineAdmin ? netlify() : undefined,
+  devToolbar: {
+    enabled: false,
+  },
+
+  // Application integrations
+  integrations: [
+    react(),
+
+    // Image optimization
+    shrinkPhotos(),
+
+    // Keystatic CMS
+    ...(isDev || onlineAdmin
+      ? [keystatic()]
+      : []),
+  ],
+
+  // Vercel deployment adapter
+  adapter: !isDev && onlineAdmin
+    ? vercel()
+    : undefined,
 });
