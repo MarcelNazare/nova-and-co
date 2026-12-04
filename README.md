@@ -203,12 +203,3 @@ To use a different host, replace the adapter in `astro.config.mjs`.
 - [ ] Run `npm audit` and review any reported vulnerabilities
 - [ ] Place a test order from a real phone
 
-## Troubleshooting
-
-| Problem | What to do |
-|---|---|
-| WhatsApp asks you to pick a contact | Add the WhatsApp number in **Store settings** |
-| A change is missing from the live site | Build and upload again, or check the latest Netlify deployment |
-| The admin is missing from the live site | This is expected for a static site. See [Editing on the live site](#editing-on-the-live-site) |
-| `npm install` or `npm run dev` fails | Check that `node -v` shows 22.12 or newer |
-| Categories do not slide sideways | The effect only runs on large screens with motion enabled. Elsewhere they stack or form a grid |
