@@ -193,13 +193,3 @@ Saving requires write access to the repository. Each save triggers a new deploym
 
 To use a different host, replace the adapter in `astro.config.mjs`.
 
-## Launch checklist
-
-- [ ] Add the WhatsApp number in **Store settings**: country code first, without `+` or a leading 0 (for Zambia, starting 260)
-- [ ] Replace the sample products, prices, options, drawings and descriptions
-- [ ] Add real delivery areas and fees
-- [ ] Add the email address and social links
-- [ ] Check the wording on every page, including the ordering steps in `src/components/Steps.astro`
-- [ ] Run `npm audit` and review any reported vulnerabilities
-- [ ] Place a test order from a real phone
-
