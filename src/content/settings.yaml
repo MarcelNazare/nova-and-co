@@ -1,0 +1,14 @@
+{
+  "whatsapp": "",
+  "email": "",
+  "deliveryAreas": [
+    {
+      "name": "Lusaka"
+    },
+    {
+      "name": "Elsewhere in Zambia"
+    }
+  ],
+  "announcement": "",
+  "promos": ["Beauty", "Hair", "Fashion accessories", "Lifestyle", "Order on WhatsApp"]
+}

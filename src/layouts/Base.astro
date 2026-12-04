@@ -1,0 +1,85 @@
+---
+import '@fontsource-variable/manrope';
+import '@fontsource-variable/inter';
+import { ClientRouter } from 'astro:transitions';
+import '../styles/global.css';
+import { getSettings, getCategories } from '../lib/content';
+import { waLink } from '../lib/shared';
+
+interface Props { title?: string; description?: string }
+const { title, description = 'Quality beauty, hair, fashion accessories and lifestyle products. Order on WhatsApp.' } = Astro.props;
+const settings = await getSettings();
+const categories = await getCategories();
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+const nav = [['/shop', 'Shop'], ['/personal-shopping', 'Personal shopping'], ['/about', 'About']];
+const socials = [['Instagram', settings.instagram], ['Facebook', settings.facebook], ['TikTok', settings.tiktok]].filter(([, u]) => u);
+const fullTitle = title ? `${title} | Nova & Co.` : 'Nova & Co. | Modern Shopping. Thoughtfully Delivered.';
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta name="theme-color" content="#17191d" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <ClientRouter />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    {settings.announcement && <div class="announce">{settings.announcement}</div>}
+    <div class="progress" aria-hidden="true"></div>
+    <header class="header wrap">
+      <a class="logo" href="/">Nova &amp; Co.<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 0c1 6.5 3.500 9 10 10-6.500 1-9 3.500-10 10-1-6.500-3.500-9-10-10C6.500 9 9 6.500 10 0Z"/></svg></a>
+      <button type="button" class="burger" aria-expanded="false" aria-controls="menu" aria-label="Menu"><i></i><i></i></button>
+      <div class="menu" id="menu">
+        <nav class="nav" aria-label="Main">
+          {[['/', 'Home'], ...nav].map(([href, label], i) => (
+            <a class={href === '/' ? 'only-mobile' : undefined} style={`--i:${i}`} href={href} aria-current={(href === '/' ? path === '/' : path.startsWith(href)) ? 'page' : undefined}>{label}</a>
+          ))}
+        </nav>
+        <div class="menu-extra" style="--i:5">
+          <ul>{categories.map((c) => <li><a href={`/shop?category=${c.slug}`}>{c.name}</a></li>)}</ul>
+          <a class="btn gold" href={waLink(settings.whatsapp, 'Hello Nova & Co., I have a question.')} target="_blank" rel="noopener">Chat on WhatsApp</a>
+        </div>
+      </div>
+      <a class="bag-link" href="/bag" aria-current={path === '/bag' ? 'page' : undefined}>Bag <span class="count" data-bag-count>0</span></a>
+    </header>
+    <main id="main"><slot /></main>
+    <footer class="footer wrap">
+      <div class="split">
+        <div>
+          <h2>Modern shopping.<br />Thoughtfully delivered.</h2>
+          <a class="btn gold" style="display:inline-flex" href={waLink(settings.whatsapp, 'Hello Nova & Co., I have a question.')} target="_blank" rel="noopener">Chat on WhatsApp</a>
+        </div>
+        <div>
+          <h3>Shop</h3>
+          {categories.map((c) => <a href={`/shop?category=${c.slug}`}>{c.name}</a>)}
+        </div>
+        <div>
+          <h3>Nova &amp; Co.</h3>
+          <a href="/about">About us</a>
+          <a href="/personal-shopping">Personal shopping</a>
+          {settings.email && <a href={`mailto:${settings.email}`}>{settings.email}</a>}
+          {socials.map(([name, url]) => <a href={url!} target="_blank" rel="noopener">{name}</a>)}
+        </div>
+      </div>
+      <small>© {new Date().getFullYear()} Nova &amp; Co. Zambia.</small>
+    </footer>
+    <script>
+      import { readBag } from '../lib/bag';
+      import '../lib/motion';
+      const paint = () => {
+        const n = readBag().reduce((a, l) => a + l.qty, 0);
+        document.querySelectorAll('[data-bag-count]').forEach((el) => (el.textContent = String(n)));
+      };
+      document.addEventListener('astro:page-load', paint);
+      addEventListener('bag:change', paint);
+      addEventListener('storage', paint);
+      addEventListener('pageshow', paint);
+    </script>
+  </body>
+</html>

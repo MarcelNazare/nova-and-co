@@ -1,0 +1,88 @@
+---
+import Base from '../../layouts/Base.astro';
+import ProductCard from '../../components/ProductCard.astro';
+import { getProducts, getCategories, getSettings, renderDescription, type Product } from '../../lib/content';
+import { money, waLink } from '../../lib/shared';
+
+export async function getStaticPaths() {
+  const products = await getProducts();
+  return products.map((product) => ({
+    params: { slug: product.slug },
+    props: { product, related: products.filter((p) => p.category === product.category && p.slug !== product.slug).slice(0, 4) },
+  }));
+}
+interface Props { product: Product; related: Product[] }
+const { product: p, related } = Astro.props;
+const settings = await getSettings();
+const category = (await getCategories()).find((c) => c.slug === p.category);
+const html = await renderDescription(p);
+const photos = [p.image, ...p.gallery].filter((src): src is string => Boolean(src));
+const question = `Hello Nova & Co., I have a question about the ${p.name}.`;
+---
+<Base title={p.name} description={p.summary || undefined}>
+  <section class="section wrap">
+    <p><a href="/shop">Shop</a> / {category && <a href={`/shop?category=${category.slug}`}>{category.name}</a>}</p>
+    <div class="product">
+      <div class="photos">
+        <div class="pic" transition:name={`p-${p.slug}`}>{photos[0] && <img src={photos[0]} alt={p.name} />}</div>
+        {photos.length > 1 && (
+          <div class="thumbs">
+            {photos.map((src, i) => (
+              <button type="button" data-photo={src} aria-pressed={i === 0 ? 'true' : 'false'} aria-label={`Show photo ${i + 1} of ${photos.length}`}><img src={src} alt="" loading="lazy" /></button>
+            ))}
+          </div>
+        )}
+      </div>
+      <div>
+        <h1>{p.name}</h1>
+        <p class="price">{money(p.price)}</p>
+        <p class="lead">{p.summary}</p>
+        <form id="add" data-slug={p.slug}>
+          {p.options.length > 0 && (
+            <div class="field">
+              <label for="option">{p.optionLabel || 'Option'}</label>
+              <select id="option" name="option">{p.options.map((o) => <option>{o}</option>)}</select>
+            </div>
+          )}
+          <div class="field qty"><label for="qty">Quantity</label><input id="qty" name="qty" type="number" min="1" max="99" value="1" required /></div>
+          <div class="actions">
+            <button class="btn" disabled={!p.inStock}>{p.inStock ? 'Add to bag' : 'Out of stock'}</button>
+            <a class="btn line" href={waLink(settings.whatsapp, question)} target="_blank" rel="noopener">Ask on WhatsApp</a>
+          </div>
+          <p class="status" role="status" id="status"></p>
+        </form>
+        <Fragment set:html={html} />
+      </div>
+    </div>
+  </section>
+  {related.length > 0 && (
+    <section class="wrap" style="padding-bottom: 80px">
+      <h2>More in {category?.name}</h2>
+      <ul class="grid">{related.map((r) => <ProductCard product={r} />)}</ul>
+    </section>
+  )}
+</Base>
+<script>
+  import { addToBag } from '../../lib/bag';
+  import { flyToBag } from '../../lib/motion';
+  document.addEventListener('astro:page-load', () => {
+  const form = document.querySelector<HTMLFormElement>('#add');
+  if (!form) return;
+  const main = document.querySelector<HTMLImageElement>('.product .pic img');
+  const thumbs = [...document.querySelectorAll<HTMLButtonElement>('[data-photo]')];
+  thumbs.forEach((thumb) => thumb.addEventListener('click', () => {
+    main!.src = thumb.dataset.photo!;
+    thumbs.forEach((t) => t.setAttribute('aria-pressed', String(t === thumb)));
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+      main!.animate([{ opacity: 0, scale: 1.06 }, { opacity: 1, scale: 1 }], { duration: 450, easing: 'ease-out' });
+  }));
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const data = new FormData(form);
+    const qty = Math.max(1, Math.min(99, Math.floor(Number(data.get('qty')) || 1)));
+    flyToBag(document.querySelector<HTMLImageElement>('.product .pic img'));
+    addToBag(form.dataset.slug!, String(data.get('option') ?? ''), qty);
+    document.getElementById('status')!.innerHTML = 'Added to bag. <a href="/bag">View bag and order</a>';
+  });
+  });
+</script>

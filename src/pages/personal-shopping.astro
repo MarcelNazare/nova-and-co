@@ -1,0 +1,42 @@
+---
+import Base from '../layouts/Base.astro';
+import { getHome, getSettings } from '../lib/content';
+const home = await getHome();
+const settings = await getSettings();
+---
+<Base title="Personal shopping" description={home.sourcingText}>
+  <section class="section wrap">
+    <div class="split">
+      <div><h1>{home.sourcingHeading}</h1><p class="lead">{home.sourcingText}</p></div>
+      <form class="slip" id="request" data-whatsapp={settings.whatsapp}>
+        <div class="field"><label for="item">What are you looking for?</label><textarea id="item" name="item" required placeholder="Product, brand, colour, size or length"></textarea></div>
+        <div class="field"><label for="budget">Budget in Kwacha (optional)</label><input id="budget" name="budget" inputmode="numeric" /></div>
+        <div class="field"><label for="when">When do you need it? (optional)</label><input id="when" name="when" /></div>
+        <div class="field"><label for="name">Your name</label><input id="name" name="name" autocomplete="name" required /></div>
+        <button class="btn wa">Send request on WhatsApp</button>
+        <p class="muted" style="margin-top:12px">You can attach a reference photo in the chat after sending.</p>
+        <p class="status" role="status" id="status"></p>
+      </form>
+    </div>
+  </section>
+</Base>
+<script>
+  import { waLink } from '../lib/shared';
+  document.addEventListener('astro:page-load', () => {
+  const form = document.querySelector<HTMLFormElement>('#request');
+  if (!form) return;
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const d = new FormData(form);
+    const get = (k: string) => String(d.get(k) ?? '').trim();
+    const text = ['Hello Nova & Co., can you source this for me?', '', get('item'),
+      get('budget') ? `Budget: K${get('budget').replace(/^k/i, '')}` : false,
+      get('when') ? `Needed by: ${get('when')}` : false,
+      `Name: ${get('name')}`].filter((x) => x !== false).join('\n');
+    const url = waLink(form.dataset.whatsapp!, text);
+    window.open(url, '_blank', 'noopener');
+    const a = Object.assign(document.createElement('a'), { href: url, target: '_blank', rel: 'noopener', textContent: 'Open WhatsApp again' });
+    document.getElementById('status')!.replaceChildren('Press send in WhatsApp to finish your request. ', a);
+  });
+  });
+</script>

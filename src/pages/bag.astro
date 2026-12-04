@@ -1,0 +1,149 @@
+---
+import Base from '../layouts/Base.astro';
+import { getProducts, getSettings } from '../lib/content';
+const settings = await getSettings();
+const catalogue = (await getProducts()).map(({ slug, name, price, image, options, inStock }) => ({ slug, name, price, image, options, inStock }));
+const data = JSON.stringify({ catalogue, areas: settings.deliveryAreas, whatsapp: settings.whatsapp }).replace(/</g, '\\u003c');
+---
+<Base title="Your bag">
+  <section class="section wrap">
+    <h1>Your bag</h1>
+    <p class="note" id="removed" hidden>Some items are no longer available and were removed from your bag.</p>
+    <div id="empty" hidden>
+      <p class="lead">Your bag is empty. Add a few products and your WhatsApp order will be ready here.</p>
+      <a class="btn" href="/shop">Shop products</a>
+    </div>
+    <noscript><p>Turn on JavaScript to use the bag, or message us on WhatsApp.</p></noscript>
+    <div class="split" id="filled" hidden>
+      <div id="lines"></div>
+      <form class="slip" id="order">
+        <h2>Delivery details</h2>
+        <div class="field"><label for="name">Your name</label><input id="name" name="name" autocomplete="name" required /></div>
+        <div class="field"><label for="area">Delivery area</label>
+          <select id="area" name="area">
+            {settings.deliveryAreas.map((a, i) => <option value={i}>{a.name}</option>)}
+            <option value="">I’ll arrange it on WhatsApp</option>
+          </select>
+        </div>
+        <div class="field"><label for="address">Address or landmark</label><input id="address" name="address" autocomplete="street-address" /></div>
+        <div class="field"><label for="notes">Notes (optional)</label><textarea id="notes" name="notes"></textarea></div>
+        <p>Delivery: <strong id="fee"></strong></p>
+        <p class="total"><span>Estimated total</span><span id="total"></span></p>
+        {!settings.whatsapp && <p class="note">The shop’s WhatsApp number isn’t set yet, so WhatsApp will ask you to pick a contact.</p>}
+        <button class="btn wa">Send order on WhatsApp</button>
+        <p class="muted" style="margin-top:12px">Nothing is charged here. We confirm your order, total and payment in the chat.</p>
+        <p class="status" role="status" id="status"></p>
+      </form>
+    </div>
+  </section>
+  <script type="application/json" id="shop-data" set:html={data} />
+</Base>
+<script>
+  import { readBag, writeBag } from '../lib/bag';
+  import { money, waLink } from '../lib/shared';
+
+  type Item = { slug: string; name: string; price: number | null; image: string | null; options: string[]; inStock: boolean };
+  function init() {
+  if (!document.getElementById('shop-data')) return;
+  const { catalogue, areas, whatsapp } = JSON.parse(document.getElementById('shop-data')!.textContent!) as {
+    catalogue: Item[]; areas: { name: string; fee: number | null }[]; whatsapp: string;
+  };
+  const $ = (id: string) => document.getElementById(id)!;
+  const find = (slug: string) => catalogue.find((p) => p.slug === slug)!;
+  const form = $('order') as HTMLFormElement;
+  const area = $('area') as HTMLSelectElement;
+
+  // Drop anything that has since been removed, sold out or had its option changed.
+  const stored = readBag();
+  const valid = stored.filter((l) => {
+    const p = catalogue.find((c) => c.slug === l.slug);
+    return p && p.inStock && (p.options.length ? p.options.includes(l.option) : !l.option);
+  });
+  if (valid.length !== stored.length) { writeBag(valid); $('removed').hidden = false; }
+
+  function totals() {
+    const lines = readBag();
+    const subtotal = lines.reduce((a, l) => a + (find(l.slug).price ?? 0) * l.qty, 0);
+    const unpriced = lines.some((l) => find(l.slug).price == null);
+    const chosen = area.value === '' ? null : areas[Number(area.value)];
+    const fee = chosen?.fee ?? null;
+    const total = money(subtotal + (fee ?? 0));
+    const pending = [unpriced && 'items priced on request', fee == null && 'delivery'].filter(Boolean).join(' and ');
+    return { lines, chosen, fee, label: pending ? `${total} + ${pending}` : total };
+  }
+
+  function el<K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}, ...kids: Node[]) {
+    const node = Object.assign(document.createElement(tag), props);
+    node.append(...kids);
+    return node;
+  }
+
+  function summary() {
+    const t = totals();
+    $('fee').textContent = t.fee == null ? 'confirmed on WhatsApp' : money(t.fee);
+    $('total').textContent = t.label;
+  }
+
+  function render() {
+    const lines = readBag().filter((l) => catalogue.some((p) => p.slug === l.slug));
+    $('empty').hidden = lines.length > 0;
+    $('filled').hidden = lines.length === 0;
+    $('lines').replaceChildren(...lines.map((line, i) => {
+      const p = find(line.slug);
+      const input = el('input', { type: 'number', min: '1', max: '99', value: String(line.qty), ariaLabel: `Quantity of ${p.name}` });
+      input.addEventListener('change', () => {
+        const next = readBag();
+        next[i].qty = Math.max(1, Math.min(99, Math.floor(Number(input.value)) || 1));
+        input.value = String(next[i].qty);
+        writeBag(next);
+        summary();
+      });
+      const remove = el('button', { type: 'button', className: 'text-btn', textContent: 'Remove' });
+      remove.addEventListener('click', () => { writeBag(readBag().filter((_, j) => j !== i)); render(); });
+      return el('div', { className: 'line-item' },
+        el('img', { src: p.image ?? '/favicon.svg', alt: '' }),
+        el('div', {}, el('h3', { textContent: p.name }), el('p', { className: 'muted', textContent: line.option }), el('p', { className: 'price', textContent: money(p.price) })),
+        el('div', { className: 'controls' }, input, remove));
+    }));
+    if (lines.length) summary();
+  }
+
+  area.addEventListener('change', summary);
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const d = new FormData(form);
+    const get = (k: string) => String(d.get(k) ?? '').trim();
+    const t = totals();
+    const message = [
+      'Hello Nova & Co., I would like to order:',
+      '',
+      ...t.lines.map((l) => {
+        const p = find(l.slug);
+        const price = p.price == null ? 'price on request' : money(p.price * l.qty);
+        return `• ${l.qty} x ${p.name}${l.option ? ` (${l.option})` : ''}: ${price}`;
+      }),
+      '',
+      `Name: ${get('name')}`,
+      `Delivery area: ${t.chosen?.name ?? 'To be arranged'}`,
+      get('address') ? `Address: ${get('address')}` : false,
+      get('notes') ? `Notes: ${get('notes')}` : false,
+      `Delivery fee: ${t.fee == null ? 'to be confirmed' : money(t.fee)}`,
+      `Estimated total: ${t.label}`,
+    ].filter((x) => x !== false).join('\n');
+    const url = waLink(whatsapp, message);
+    window.open(url, '_blank', 'noopener');
+    const status = $('status');
+    const clear = el('button', { type: 'button', className: 'text-btn', textContent: 'Empty my bag' });
+    clear.addEventListener('click', () => { writeBag([]); render(); });
+    status.replaceChildren('Press send in WhatsApp to place your order. ', el('a', { href: url, target: '_blank', rel: 'noopener', textContent: 'Open WhatsApp again' }), el('br'), 'Sent it? ', clear);
+  });
+  addEventListener('pageshow', (e) => e.persisted && render(), { signal: pageSignal() });
+  render();
+  }
+  function pageSignal() {
+    const c = new AbortController();
+    document.addEventListener('astro:before-swap', () => c.abort(), { once: true });
+    return c.signal;
+  }
+  document.addEventListener('astro:page-load', init);
+</script>

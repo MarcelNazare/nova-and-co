@@ -1,0 +1,94 @@
+---
+import Base from '../layouts/Base.astro';
+import ProductCard from '../components/ProductCard.astro';
+import Steps from '../components/Steps.astro';
+import { getHome, getAbout, getProducts, getCategories, getSettings } from '../lib/content';
+
+const home = await getHome();
+const about = await getAbout();
+const settings = await getSettings();
+const products = await getProducts();
+const categories = await getCategories();
+const featured = products.filter((p) => p.featured);
+const picks = (featured.length ? featured : products).slice(0, 4);
+const floating = [...picks, ...products.filter((p) => !picks.includes(p))].filter((p) => p.image).slice(0, 5);
+const sentences = home.headline.match(/[^.!?]+[.!?]*/g)?.map((s) => s.trim()).filter(Boolean) ?? [home.headline];
+const promos = settings.promos.filter(Boolean);
+const scenes = categories.map((c) => ({ ...c, items: products.filter((p) => p.category === c.slug && p.image).slice(0, 2) }));
+---
+<Base>
+  <section class="hero" data-hero>
+    <canvas class="dust" aria-hidden="true"></canvas>
+    <div class="glow" aria-hidden="true"></div>
+    <div class="floaters" aria-hidden="true">
+      {floating.map((p, i) => (
+        <div class={`floater f${i + 1}`} data-depth={[1, 0.6, 0.8, 0.45, 0.3][i]}><img src={p.image!} alt="" /></div>
+      ))}
+    </div>
+    <div class="hero-copy wrap">
+      <h1>{sentences.map((s, i) => <span class="mask"><span style={`--i:${i}`}>{s}</span></span>)}</h1>
+      <p class="lead">{home.intro}</p>
+      <div class="actions">
+        <a class="btn gold" href="/shop" data-magnet>Shop products</a>
+        <a class="btn line" href="/personal-shopping" data-magnet>Request an item</a>
+      </div>
+    </div>
+  </section>
+
+  {promos.length > 0 && (
+    <div class="marquee">
+      <div class="track">
+        {[0, 1].map((copy) => (
+          <ul aria-hidden={copy ? 'true' : undefined}>{[...promos, ...promos].map((m, i) => <li aria-hidden={i >= promos.length ? 'true' : undefined}>{m}</li>)}</ul>
+        ))}
+      </div>
+      <button type="button" class="pause" aria-pressed="false">Pause</button>
+    </div>
+  )}
+
+  <section class="statement wrap dark">
+    <p data-light>{about.mission}</p>
+  </section>
+
+  <section class="reel dark" data-reel>
+    <div class="reel-view">
+      <h2 class="wrap">Shop by category</h2>
+      <ul class="reel-track">
+        {scenes.map((c, i) => (
+          <li class={`scene s${i % 3}`}>
+            <a href={`/shop?category=${c.slug}`}>
+              <div class="scene-art">{c.items.map((p) => <img src={p.image!} alt="" loading="lazy" />)}</div>
+              <h3>{c.name}</h3>
+              <p>{c.blurb}</p>
+            </a>
+          </li>
+        ))}
+      </ul>
+      <div class="reel-bar wrap" aria-hidden="true"><i></i></div>
+    </div>
+  </section>
+
+  <section class="section wrap">
+    <div class="head"><h2 data-rise>Picked for you</h2><a href="/shop">See all products</a></div>
+    <ul class="grid">{picks.map((p) => <ProductCard product={p} />)}</ul>
+  </section>
+
+  <section class="source" data-open>
+    <div class="source-panel wrap">
+      <div class="orbit" aria-hidden="true">
+        {floating.slice(0, 4).map((p, i) => <span style={`--n:${i}`}><img src={p.image!} alt="" loading="lazy" /></span>)}
+        <b>?</b>
+      </div>
+      <div>
+        <h2 data-rise>{home.sourcingHeading}</h2>
+        <p class="lead" data-rise>{home.sourcingText}</p>
+        <a class="btn" href="/personal-shopping" data-magnet>Request an item</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section wrap">
+    <h2 data-rise>How ordering works</h2>
+    <Steps />
+  </section>
+</Base>

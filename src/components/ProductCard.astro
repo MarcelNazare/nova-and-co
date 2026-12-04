@@ -1,0 +1,14 @@
+---
+import type { Product } from '../lib/content';
+import { money } from '../lib/shared';
+interface Props { product: Product }
+const { product: p } = Astro.props;
+---
+<li class="card" data-rise data-tilt data-category={p.category} data-search={`${p.name} ${p.summary}`.toLowerCase()}>
+  <a href={`/shop/${p.slug}`}>
+    <div class="pic" transition:name={`p-${p.slug}`}>{p.image && <img src={p.image} alt={p.name} loading="lazy" />}</div>
+    <h3>{p.name}</h3>
+    <p class="price">{money(p.price)}</p>
+    {!p.inStock && <p class="muted">Out of stock</p>}
+  </a>
+</li>

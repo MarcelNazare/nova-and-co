@@ -1,0 +1,25 @@
+---
+import Base from '../layouts/Base.astro';
+import Steps from '../components/Steps.astro';
+import { getAbout } from '../lib/content';
+const a = await getAbout();
+---
+<Base title="About" description={a.mission}>
+  <section class="section wrap">
+    <h1>Shopping made simpler, starting in Zambia.</h1>
+    <div class="split">
+      <p class="lead" data-rise>{a.company}</p>
+      <div><p>{a.model}</p><p>{a.services}</p><p>{a.future}</p></div>
+    </div>
+  </section>
+  <section class="section wrap dark">
+    <div class="split">
+      <div data-rise><h2>Our mission</h2><p class="lead">{a.mission}</p></div>
+      <div data-rise><h2>Our vision</h2><p class="lead">{a.vision}</p></div>
+    </div>
+  </section>
+  <section class="section wrap">
+    <h2>How ordering works</h2>
+    <Steps />
+  </section>
+</Base>
