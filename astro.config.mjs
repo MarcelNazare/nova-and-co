@@ -1,7 +1,7 @@
-
 import { defineConfig } from 'astro/config';
 import react from '@astrojs/react';
 import keystatic from '@keystatic/astro';
+import sitemap from '@astrojs/sitemap';
 import vercel from '@astrojs/vercel';
 import { loadEnv } from 'vite';
 
@@ -21,8 +21,13 @@ const isDev = process.argv.includes('dev');
 const githubRepo = env.PUBLIC_KEYSTATIC_GITHUB_REPO;
 const onlineAdmin = Boolean(githubRepo);
 
+// Production site URL (fallback to your domain if SITE_URL isn't set in .env)
+const siteUrl = env.SITE_URL || 'https://nova-and-co-phi.vercel.app/';
+
 // Astro configuration
 export default defineConfig({
+  site: siteUrl,
+
   devToolbar: {
     enabled: false,
   },
@@ -33,6 +38,12 @@ export default defineConfig({
 
     // Image optimization
     shrinkPhotos(),
+
+    // Sitemap generation
+    sitemap({
+      filter: (page) =>
+        !page.includes('/keystatic') && !page.includes('/api'),
+    }),
 
     // Keystatic CMS
     ...(isDev || onlineAdmin
