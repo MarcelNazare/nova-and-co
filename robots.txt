@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /keystatic
+Disallow: /api/
+Disallow: /bag
+
+Sitemap: https://nova-and-co-phi.vercel.app/sitemap.xml
